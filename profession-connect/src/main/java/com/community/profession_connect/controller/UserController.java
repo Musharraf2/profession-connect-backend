@@ -1,6 +1,7 @@
 package com.community.profession_connect.controller;
 
 import com.community.profession_connect.dto.LoginRequest;
+import com.community.profession_connect.dto.LoginResponse;
 import com.community.profession_connect.dto.RegistrationRequest;
 import com.community.profession_connect.dto.UserDashboardResponse;
 import com.community.profession_connect.model.User;
@@ -11,25 +12,40 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@CrossOrigin(origins = "http://localhost:3000")
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin // Add this if you are testing with frontend later
 public class UserController {
 
+    private final UserService userService;
+
     @Autowired
-    private UserService userService;
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @PostMapping("/register")
-    public String registerUser(@RequestBody RegistrationRequest request) {
-        return userService.registerUser(request);
+    public ResponseEntity<String> registerUser(@RequestBody RegistrationRequest request) {
+        String message = userService.registerUser(request);
+        return ResponseEntity.ok(message);
     }
     @PostMapping("/login")
-    public String loginUser(@RequestBody LoginRequest request) {
-        return userService.loginUser(request);
-    }
-    @GetMapping("/dashboard/{email}")
-    public UserDashboardResponse getDashboard(@PathVariable String email) {
-        return userService.getDashboard(email);
-    }
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+        LoginResponse response = userService.loginUser(request);
 
+        if (response.getName() != null) {
+            return ResponseEntity.ok(response);
+        } else {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @GetMapping("/by-profession")
+    public ResponseEntity<List<User>> getUsersByProfession(@RequestParam String profession) {
+        List<User> users = userService.getUsersByProfession(profession);
+        if (users.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(users);
+    }
 }
+
